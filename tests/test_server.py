@@ -8,8 +8,8 @@ import soundfile as sf
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
-from mimi_vap import predict_file
-from mimi_vap.server import StreamingServer
+from vap2 import predict_file
+from vap2.server import StreamingServer
 
 
 async def receive(socket, kind):

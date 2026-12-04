@@ -6,8 +6,8 @@ import soundfile as sf
 import soxr
 import torch
 
-from mimi_vap import predict_file
-from mimi_vap.inference import audio_blocks, FRAME_SAMPLES
+from vap2 import predict_file
+from vap2.inference import audio_blocks, FRAME_SAMPLES
 
 
 @pytest.mark.parametrize("samples", [0, 1, 1919, 1920, 1921, 3840, 4001])
@@ -90,7 +90,7 @@ def test_real_checkpoint_streaming_and_reset(real_predictor):
 
 @pytest.mark.parametrize("positional_encoding", ["alibi", "rope"])
 def test_cached_transformer_matches_causal_batch(positional_encoding):
-    from mimi_vap._core.modules.modules import TransformerStereo
+    from vap2._core.modules.modules import TransformerStereo
     torch.manual_seed(5)
     model = TransformerStereo(dim=16, self_layers=2, cross_layers=2,
         num_heads=4, dff_k=2, dropout=0.0, positional_encoding=positional_encoding).eval()

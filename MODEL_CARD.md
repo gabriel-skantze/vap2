@@ -1,4 +1,4 @@
-# Default model
+# VAP-2 default model
 
 The release contains the exact model selected by Gabriel Skantze:
 
@@ -46,7 +46,7 @@ sum to 2.4 seconds at 12.5 Hz.
 Lightning checkpoint's `model.*` tensors with that prefix removed. It includes
 the frozen Mimi encoder. Optimizer, scheduler, and training data aren't included.
 No quantization, fine-tuning, or weight changes were applied during export.
-`src/mimi_vap/model.json` records the download location and exact SHA-256.
+`src/vap2/model.json` records the download location and exact SHA-256.
 
 The selected checkpoint's 0.7980 is its internal validation selection metric.
 This release does not claim held-out TurnBench results for this checkpoint;

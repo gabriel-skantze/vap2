@@ -3,9 +3,9 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "mimi-vap"
-version = "0.1.0"
-description = "Mimi Voice Activity Projection: WAV to CSV and cached streaming inference"
+name = "vap2"
+version = "0.2.0"
+description = "VAP-2: Voice Activity Projection with a Mimi encoder; WAV to CSV and cached streaming inference"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 license = {file = "LICENSE"}
@@ -20,13 +20,14 @@ dependencies = [
 dev = ["pytest>=8,<9", "build>=1,<2"]
 
 [project.scripts]
-mimi-vap = "mimi_vap.cli:main"
+vap2 = "vap2.cli:main"
+mimi-vap = "vap2.cli:main"  # deprecated alias
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-mimi_vap = ["model.json"]
+vap2 = ["model.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

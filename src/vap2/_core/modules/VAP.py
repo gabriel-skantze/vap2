@@ -7,14 +7,14 @@ from pathlib import Path
 from torch import Tensor
 from typing import Optional
 
-from mimi_vap._core.objective import VAPObjective
-from mimi_vap._core.modules.modules import VACondition
-from mimi_vap._core.utils.utils import (
+from vap2._core.objective import VAPObjective
+from vap2._core.modules.modules import VACondition
+from vap2._core.utils.utils import (
     vad_fill_silences,
     vad_omit_spikes,
 )
 
-from mimi_vap._core.modules.modules import ProjectionLayer, TransformerStereoCache
+from vap2._core.modules.modules import ProjectionLayer, TransformerStereoCache
 
 OUT = dict[str, Tensor]
 
@@ -29,15 +29,15 @@ class VAPStreamingState:
 
 
 def load_model_from_state_dict(path: str):
-    from mimi_vap._core.modules.encoder_mimi import EncoderMimi
-    from mimi_vap._core.modules.modules import TransformerStereo
+    from vap2._core.modules.encoder_mimi import EncoderMimi
+    from vap2._core.modules.modules import TransformerStereo
 
     def load_encoder(sd):
         encoder = None
         if "encoder._mimi_version_marker" in sd:
             encoder = EncoderMimi(load_pretrained=False)
         else:
-            raise NotImplementedError("This package requires a Mimi VAP checkpoint")
+            raise NotImplementedError("This package requires a VAP-2 checkpoint")
         return encoder
 
     def load_transformer(sd):
@@ -557,7 +557,7 @@ class VAPMono(VAP):
 
 
 if __name__ == "__main__":
-    from mimi_vap._core.modules.modules import TransformerStereo, GPT
+    from vap2._core.modules.modules import TransformerStereo, GPT
 
     encoder = EncoderCPC()
     transformer = TransformerStereo(dim=512)

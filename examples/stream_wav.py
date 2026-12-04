@@ -10,7 +10,7 @@ import json
 
 from websockets.asyncio.client import connect
 
-from mimi_vap.inference import CSV_FIELDS, audio_blocks
+from vap2.inference import CSV_FIELDS, audio_blocks
 
 
 async def run(args):

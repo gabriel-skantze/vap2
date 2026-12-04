@@ -12,7 +12,7 @@ import urllib.request
 
 
 def manifest():
-    return json.loads(files("mimi_vap").joinpath("model.json").read_text())
+    return json.loads(files("vap2").joinpath("model.json").read_text())
 
 
 def checksum(path):
@@ -30,7 +30,7 @@ def resolve_checkpoint(path=None):
             raise FileNotFoundError(result)
         return result
     config = manifest()
-    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "mimi-vap"
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "vap2"
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / config["filename"]
     if target.exists() and checksum(target) == config["sha256"]:

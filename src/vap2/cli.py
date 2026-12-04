@@ -10,7 +10,7 @@ from .weights import resolve_checkpoint
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Mimi VAP: per-frame predictions with bounded KV caching")
+    parser = argparse.ArgumentParser(description="VAP-2: per-frame predictions with bounded KV caching")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("download", help="Download and verify the default checkpoint")
     for name in ("predict", "serve"):

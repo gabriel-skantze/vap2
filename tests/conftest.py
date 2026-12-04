@@ -5,9 +5,9 @@ import pytest
 import torch
 from torch import nn
 
-from mimi_vap import Predictor
-from mimi_vap._core.modules.VAP import VAP
-from mimi_vap._core.modules.modules import TransformerStereo
+from vap2 import Predictor
+from vap2._core.modules.VAP import VAP
+from vap2._core.modules.modules import TransformerStereo
 
 
 class TinyEncoder(nn.Module):
@@ -47,8 +47,8 @@ def predictor():
 
 @pytest.fixture(scope="session")
 def real_predictor():
-    checkpoint = os.environ.get("MIMI_VAP_CHECKPOINT")
+    checkpoint = os.environ.get("VAP2_CHECKPOINT") or os.environ.get("MIMI_VAP_CHECKPOINT")
     if not checkpoint:
-        pytest.skip("Set MIMI_VAP_CHECKPOINT to run real-weight integration tests")
+        pytest.skip("Set VAP2_CHECKPOINT to run real-weight integration tests")
     torch.set_num_threads(2)
     return Predictor(checkpoint, "cpu")

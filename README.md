@@ -1,4 +1,7 @@
-# Voice Activity Projection
+# VAP-2: Voice Activity Projection
+
+VAP-2 is a larger stereo Voice Activity Projection model with a Mimi encoder.
+It was previously released as Mimi VAP (`mimi-vap`); see [Renamed from Mimi VAP](#renamed-from-mimi-vap).
 
 Voice Activity Projection (VAP) is a model of conversational turn-taking. It
 listens to the audio of a conversation and continuously predicts the future
@@ -12,11 +15,11 @@ This repository extends the
 [original VoiceActivityProjection implementation](https://github.com/ErikEkstedt/VoiceActivityProjection)
 by Erik Ekstedt and Gabriel Skantze. The approach was introduced in
 [Voice Activity Projection: Self-supervised Learning of Turn-taking Events](https://www.isca-archive.org/interspeech_2022/ekstedt22_interspeech.html)
-(Interspeech 2022). This version predicts current voice activity (VAD) and the
+(Interspeech 2022). VAP-2 predicts current voice activity (VAD) and the
 relative future activity of each speaker (`p_now` and `p_fut`) every 80 ms,
 with a forecast horizon of 2.4 seconds.
 
-## How this version extends VAP
+## How VAP-2 extends VAP
 
 - **Stereo model:** this release focuses on two-channel conversations, with
   one speaker per channel. Separate channel representations interact through
@@ -80,8 +83,8 @@ TorchAudio must have matching versions; for CUDA, install the appropriate pair
 from [PyTorch](https://pytorch.org/get-started/locally/) first.
 
 ```bash
-git clone https://github.com/gabriel-skantze/mimi-vap.git
-cd mimi-vap
+git clone https://github.com/gabriel-skantze/vap2.git
+cd vap2
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
@@ -89,7 +92,7 @@ python -m pip install -e .
 
 The default model downloads automatically on first use; no GitHub login is
 required. Alternatively, download `mimi-vap-epoch05.pt` from the
-[v0.1.0 release](https://github.com/gabriel-skantze/mimi-vap/releases/tag/v0.1.0)
+[v0.1.0 release](https://github.com/gabriel-skantze/vap2/releases/tag/v0.1.0)
 and pass `--checkpoint /path/to/mimi-vap-epoch05.pt`.
 The compact checkpoint includes Mimi encoder weights; no separate Hugging Face
 download is needed. Downloads are cached and checked against a pinned SHA-256.
@@ -97,9 +100,9 @@ download is needed. Downloads are cached and checked against a pinned SHA-256.
 ## WAV → CSV
 
 ```bash
-mimi-vap predict conversation.wav -o predictions.csv
+vap2 predict conversation.wav -o predictions.csv
 # Explicit local weights / device:
-mimi-vap predict conversation.wav -o predictions.csv --checkpoint models/mimi-vap-epoch05.pt --device cpu
+vap2 predict conversation.wav -o predictions.csv --checkpoint models/mimi-vap-epoch05.pt --device cpu
 ```
 
 Mono and stereo WAVs at any sample rate are resampled to 24 kHz with a stateful
@@ -130,7 +133,7 @@ input resampling delay).
 ## Streaming WebSocket server
 
 ```bash
-mimi-vap serve --host 127.0.0.1 --port 8765
+vap2 serve --host 127.0.0.1 --port 8765
 # Optional: --checkpoint models/mimi-vap-epoch05.pt --device cuda
 ```
 
@@ -175,7 +178,7 @@ it to a network.
 
 ```python
 import numpy as np
-from mimi_vap import Predictor, predict_file
+from vap2 import Predictor, predict_file
 
 model = Predictor("models/mimi-vap-epoch05.pt", device="cpu")
 predict_file(model, "conversation.wav", "predictions.csv")
@@ -201,11 +204,20 @@ experimentation but isn't part of the tested compatibility target.
 python -m pip install -e '.[dev]'
 pytest
 # Optional tests using real released weights:
-MIMI_VAP_CHECKPOINT=models/mimi-vap-epoch05.pt pytest
+VAP2_CHECKPOINT=models/mimi-vap-epoch05.pt pytest
 ```
 
 The upstream MIT notice is retained in `LICENSE`. Checkpoint and encoder
 provenance are documented in the [model card](MODEL_CARD.md).
+
+## Renamed from Mimi VAP
+
+Version 0.2.0 renames the package from `mimi_vap` to `vap2` and the command from
+`mimi-vap` to `vap2`. The model and its weights are unchanged: the checkpoint is
+still released as `mimi-vap-epoch05.pt`, with the same SHA-256. For one release,
+`import mimi_vap` and the `mimi-vap` command still work and point to `vap2`;
+the import emits a deprecation warning. Downloaded weights are now cached under
+`~/.cache/vap2`.
 
 ## Citation
 
@@ -232,19 +244,19 @@ which variant you used. The following software reference supplements the VAP
 paper citation:
 
 ```bibtex
-@misc{skantze2026mimivap,
+@misc{skantze2026vap2,
   author       = {Gabriel Skantze},
-  title        = {{Mimi VAP}: Voice Activity Projection with a Mimi Encoder},
+  title        = {{VAP-2}: Voice Activity Projection with a Mimi Encoder},
   year         = {2026},
-  howpublished = {Software, version 0.1.0},
-  url          = {https://github.com/gabriel-skantze/mimi-vap},
+  howpublished = {Software, version 0.2.0},
+  url          = {https://github.com/gabriel-skantze/vap2},
   note         = {Epoch-05 checkpoint selected by joint validation shift/hold
                   balanced accuracy (0.7980)}
 }
 ```
 
 For your methods section, describe the changes summarized in
-[How this version extends VAP](#how-this-version-extends-vap), and report the
+[How VAP-2 extends VAP](#how-vap-2-extends-vap), and report the
 checkpoint, cache context length, and probability aggregation setting used in
 your experiments. Technical details of the soft-target objective and label
 preparation are in the [model card](MODEL_CARD.md).

@@ -29,7 +29,7 @@ class Predictor:
         self.device = torch.device(device)
         self.model = load_model_from_state_dict(str(checkpoint)).eval().to(self.device)
         if self.model.sample_rate != SAMPLE_RATE or self.model.frame_hz != FRAME_HZ:
-            raise ValueError("Expected a 24 kHz / 12.5 Hz Mimi VAP checkpoint")
+            raise ValueError("Expected a 24 kHz / 12.5 Hz VAP-2 checkpoint")
         self._active = False
 
     def stream(self, context_seconds: float = 20.0,
