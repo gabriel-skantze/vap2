@@ -73,8 +73,10 @@ the windows select portions of these recordings. Fisher and OpenYap were split
 by speaker, and Seamless retains its supplied splits. See the
 [model card](MODEL_CARD.md) for the training objective and label preparation.
 
-The default weights are the epoch-05 checkpoint, selected by joint validation
-shift/hold balanced accuracy (0.7980). Its full identity is in the model card.
+The default weights are the epoch-07 checkpoint, which has the lowest joint
+validation VAP loss (1.7468); it is the checkpoint submitted to TurnBench v2.
+Its full identity, and how it was chosen over the earlier epoch-05 default, are
+in the model card.
 
 ## Install
 
@@ -91,9 +93,11 @@ python -m pip install -e .
 ```
 
 The default model downloads automatically on first use; no GitHub login is
-required. Alternatively, download `mimi-vap-epoch05.pt` from the
-[v0.1.0 release](https://github.com/gabriel-skantze/vap2/releases/tag/v0.1.0)
-and pass `--checkpoint /path/to/mimi-vap-epoch05.pt`.
+required. Alternatively, download `vap2-epoch07.pt` from the
+[v0.3.0 release](https://github.com/gabriel-skantze/vap2/releases/tag/v0.3.0)
+and pass `--checkpoint /path/to/vap2-epoch07.pt`. The earlier epoch-05 default,
+`mimi-vap-epoch05.pt`, remains available from the
+[v0.1.0 release](https://github.com/gabriel-skantze/vap2/releases/tag/v0.1.0).
 The compact checkpoint includes Mimi encoder weights; no separate Hugging Face
 download is needed. Downloads are cached and checked against a pinned SHA-256.
 
@@ -102,7 +106,7 @@ download is needed. Downloads are cached and checked against a pinned SHA-256.
 ```bash
 vap2 predict conversation.wav -o predictions.csv
 # Explicit local weights / device:
-vap2 predict conversation.wav -o predictions.csv --checkpoint models/mimi-vap-epoch05.pt --device cpu
+vap2 predict conversation.wav -o predictions.csv --checkpoint models/vap2-epoch07.pt --device cpu
 ```
 
 Mono and stereo WAVs at any sample rate are resampled to 24 kHz with a stateful
@@ -134,7 +138,7 @@ input resampling delay).
 
 ```bash
 vap2 serve --host 127.0.0.1 --port 8765
-# Optional: --checkpoint models/mimi-vap-epoch05.pt --device cuda
+# Optional: --checkpoint models/vap2-epoch07.pt --device cuda
 ```
 
 Run the example client to stream a WAV and save its responses:
@@ -180,7 +184,7 @@ it to a network.
 import numpy as np
 from vap2 import Predictor, predict_file
 
-model = Predictor("models/mimi-vap-epoch05.pt", device="cpu")
+model = Predictor("models/vap2-epoch07.pt", device="cpu")
 predict_file(model, "conversation.wav", "predictions.csv")
 
 with model.stream(context_seconds=20) as stream:
@@ -204,17 +208,25 @@ experimentation but isn't part of the tested compatibility target.
 python -m pip install -e '.[dev]'
 pytest
 # Optional tests using real released weights:
-VAP2_CHECKPOINT=models/mimi-vap-epoch05.pt pytest
+VAP2_CHECKPOINT=models/vap2-epoch07.pt pytest
 ```
 
 The upstream MIT notice is retained in `LICENSE`. Checkpoint and encoder
 provenance are documented in the [model card](MODEL_CARD.md).
 
+## Default checkpoint changed in 0.3.0
+
+Version 0.3.0 makes the epoch-07 checkpoint (`vap2-epoch07.pt`) the default,
+replacing the epoch-05 checkpoint of versions 0.1.0 and 0.2.0, so default
+predictions change. To keep the previous model, download `mimi-vap-epoch05.pt`
+from the v0.1.0 release and pass it with `--checkpoint`. See the
+[model card](MODEL_CARD.md) for the comparison.
+
 ## Renamed from Mimi VAP
 
 Version 0.2.0 renames the package from `mimi_vap` to `vap2` and the command from
 `mimi-vap` to `vap2`. The model and its weights are unchanged: the checkpoint is
-still released as `mimi-vap-epoch05.pt`, with the same SHA-256. For one release,
+still `mimi-vap-epoch05.pt`, with the same SHA-256 (the default changed in 0.3.0). For now,
 `import mimi_vap` and the `mimi-vap` command still work and point to `vap2`;
 the import emits a deprecation warning. Downloaded weights are now cached under
 `~/.cache/vap2`.
@@ -248,10 +260,9 @@ paper citation:
   author       = {Gabriel Skantze},
   title        = {{VAP-2}: Voice Activity Projection with a Mimi Encoder},
   year         = {2026},
-  howpublished = {Software, version 0.2.0},
+  howpublished = {Software, version 0.3.0},
   url          = {https://github.com/gabriel-skantze/vap2},
-  note         = {Epoch-05 checkpoint selected by joint validation shift/hold
-                  balanced accuracy (0.7980)}
+  note         = {Epoch-07 checkpoint, lowest joint validation VAP loss (1.7468)}
 }
 ```
 

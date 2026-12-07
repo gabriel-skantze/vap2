@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vap2"
-version = "0.2.0"
+version = "0.3.0"
 description = "VAP-2: Voice Activity Projection with a Mimi encoder; WAV to CSV and cached streaming inference"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
