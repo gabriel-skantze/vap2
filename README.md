@@ -19,6 +19,43 @@ by Erik Ekstedt and Gabriel Skantze. The approach was introduced in
 relative future activity of each speaker (`p_now` and `p_fut`) every 80 ms,
 with a forecast horizon of 2.4 seconds.
 
+## What VAP predicts
+
+Every 80 ms, VAP-2 takes the audio so far, one speaker per channel, and predicts
+who will be speaking during the next 2.4 seconds. The future is divided into four
+bins per speaker, 0.24, 0.48, 0.72 and 0.96 seconds long. Later bins are wider
+because the more distant future is less certain. A bin is either active (that
+speaker talks in it) or not, so there are 2⁸ = 256 possible futures. The model
+outputs a probability for each one. (In training, VAP-2 learns from soft targets
+that reflect how much of each bin is filled with speech; see
+[How VAP-2 extends VAP](#how-vap-2-extends-vap).)
+
+![VAP projection window: four future bins per speaker, p_now over the first two and p_fut over the last two, with the model's most likely futures at two moments of a real conversation](docs/vap_projection.png)
+
+*Top: one of the 256 possible futures, here a turn shift from A to B. Bottom:
+the four most likely futures predicted by VAP-2 at two moments of the
+conversation [below](#using-p_now-and-p_fut). In A's pause after "coming," all
+four have A continuing. While A is saying "understands," all four have A
+stopping within 0.72 s and B speaking after that: `p_now` still favours A, but
+`p_fut` already favours B.*
+
+The 256-way distribution is summarised into two scores per speaker:
+
+| Score | Window | Question it answers |
+| --- | --- | --- |
+| `p_now` | 0–0.72 s ahead (bins 1–2) | Who is likely to speak in the next moment? |
+| `p_fut` | 0.72–2.4 s ahead (bins 3–4) | Who is likely to hold the floor after that? |
+
+For each speaker, the package computes the expected number of active bins in the
+window, and `p_now_0 = E[A] / (E[A] + E[B])` (likewise for `p_fut`). The two
+speakers' values therefore sum to one. They say *which* speaker is more likely to
+be active, not *whether* anyone will speak, and they aren't calibrated
+probabilities.
+
+With `--aggregation neutral`, the score is instead `0.5 + (E[A] − E[B]) / 4`. It
+stays near 0.5 when neither speaker is expected to talk, whereas the default
+`relative` score can swing to either extreme on very little evidence.
+
 ## How VAP-2 extends VAP
 
 - **Stereo model:** this release focuses on two-channel conversations, with
@@ -42,6 +79,15 @@ with a forecast horizon of 2.4 seconds.
   self-attention layers, six stereo cross-attention layers, and six attention
   heads, increasing capacity over the smaller upstream architecture. Mimi
   remains frozen during training.
+- **Soft-target KL loss:** the original VAP marks a future bin as active when
+  speech fills at least half of it. This gives one of the 256 states as a hard
+  target per frame, trained with cross-entropy. VAP-2 instead uses the fraction
+  of each bin filled with speech as the probability that the bin is active.
+  Multiplying the eight bin probabilities gives a soft target distribution over
+  the 256 states. The model minimises the KL divergence from this target to its
+  prediction, plus binary cross-entropy for current VAD. When every bin is fully
+  on or off, the target is the original one-hot label. See the
+  [model card](MODEL_CARD.md) for details.
 - **More training data:** the model was trained on approximately **6,630 hours
   of conversational recordings** from Fisher parts 1 and 2, Open Yap 1K, and
   Seamless Interaction. Together these cover telephone conversations, remote
@@ -125,14 +171,75 @@ silence. Empty audio produces a header with no rows.
 | `p_now_0`, `p_now_1` | Relative projected activity for each speaker over 0–0.72 s |
 | `p_fut_0`, `p_fut_1` | Relative projected activity for each speaker over 0.72–2.40 s |
 
-Each `p_*` pair sums to one. These scores compare projected speaker activity;
-they aren't calibrated probabilities that speech will occur.
-`--aggregation neutral` moves silence or balanced evidence toward 0.5;
-`relative` preserves the original model's normalized speaker balance.
+Each `p_*` pair sums to one; see [What VAP predicts](#what-vap-predicts) and
+[Using p_now and p_fut](#using-p_now-and-p_fut).
 
 Timestamps describe audio time, not wall-clock delivery time. A prediction
 becomes available after that frame's audio arrives (plus computation and any
 input resampling delay).
+
+## Using p_now and p_fut
+
+![p_now and p_fut over 15 seconds of a real conversation: a hold, a pause where B tries to start but A continues, and a turn shift where p_fut moves to B before A has finished](docs/vap_example.png)
+
+*15 seconds of an improvised conversation from the
+[Seamless Interaction](https://huggingface.co/datasets/facebook/seamless-interaction)
+dataset (Meta, CC BY-NC 4.0; interaction V00_S1682_I00001188, 124.4–139.6 s), one
+participant per channel, with the dataset's automatic transcript. This
+conversation is from the training split, so VAP-2 has seen it in training.
+Above 0.5 (blue) the model favours A, below (orange) B. Grey bands are pauses;
+dashed lines mark the moments shown in the figure above.*
+
+- **127.3 s, a hold.** A pauses after "before they start coming," and both
+  scores stay above 0.9 for A.
+- **131.2 s, a possible turn end.** After "I think I speak for all my neighbors
+  when I say that." both scores swing to B, and B does start ("And"). But A
+  continues and B stops.
+- **132–134 s, `p_fut` moves first.** While A says "Everybody on my block
+  understands, all right?", `p_now` mostly favours A, who is talking, but
+  from 132.8 s `p_fut` favours B. A finishes at 134.1 s and B takes the turn at
+  134.8 s.
+
+How early `p_fut` moves varies. In many turn changes the two scores move almost
+together, at the end of the turn.
+
+Common ways to use the scores:
+
+- **End of turn for a voice agent.** Put the user on channel 0 and the agent on
+  channel 1 (the agent's own audio if you have it, otherwise silence). While the
+  user is silent, let the agent take the turn once its score (`p_fut_1` or
+  `p_now_1`) passes a threshold, with a timeout as a fallback. Because `p_fut`
+  can move before the user has finished, it can also be used to start preparing
+  a response early.
+- **Hold or shift at a pause.** Read `p_fut` of the speaker who just stopped,
+  shortly after the pause starts. A low value suggests a turn shift. For
+  TurnBench, the end-of-turn score was `1 − p_fut` of the current speaker (see the
+  [model card](MODEL_CARD.md)).
+- **Interruption or backchannel.** When the listener starts talking during the
+  other's turn, a high `p_fut` for the listener suggests they are taking the turn.
+  A low one suggests a short response, such as "mm-hm", after which the current
+  speaker continues. This is the TurnBench interruption score.
+
+The scores aren't calibrated, so choose thresholds on recordings from your own
+setting. The best value depends on the microphones, on whether the second
+channel carries real speech, and on how much delay you can accept.
+
+```python
+from vap2 import Predictor
+
+THRESHOLD = 0.6          # placeholder: tune on your own data
+
+model = Predictor("models/vap2-epoch07.pt")
+with model.stream() as stream:
+    for chunk in audio_chunks():          # float32 [samples, 2] at 24 kHz: user left, agent right
+        for f in stream.push(chunk):
+            if f["vad_0"] < 0.5 and f["p_fut_1"] > THRESHOLD:
+                take_turn()
+```
+
+With a mono recording, the second channel is silent. The scores then compare
+the recorded speaker with a partner who has not spoken, so read them as relative
+values rather than predictions about a real partner.
 
 ## Streaming WebSocket server
 
